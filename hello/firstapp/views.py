@@ -1,15 +1,49 @@
 from django.shortcuts import render
 from django.template.response import TemplateResponse
-from django.http import HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
+from django.http import *
+from .forms import UserForm
+from .models import Person
 
 
-def index(request):
-    # header = 'Персональные данные'
-    # langs = ["Английский", "Немецкий", "Испанский"] # массив
-    # user = {"name": "Максим,", "age": 30} # словарь
-    # addr = ("Виноградная", 23, 45) # кортеж
-    # data = {'header': header, 'langs': langs, 'user': user, 'address': addr}
-    return render(request, 'firstapp/home.html')
+# получение данных из БД и загрузка index.html 
+def index(request): 
+    userform = UserForm()
+    people = Person.objects.all()
+    return render(request, 'firstapp/index.html', {'people': people, 'form': userform})
+
+# сохранение данных в БД 
+def create(request):
+    if request.method == 'POST':
+        klient = Person()
+        klient.name = request.POST.get('name')
+        klient.age = request.POST.get('age')
+        klient.save()
+    return HttpResponseRedirect('/')
+
+# изменение данных в БД
+def edit(request, id):
+    userform = UserForm()
+    try:
+        person = Person.objects.get(id=id)
+
+        if request.method == 'POST':
+            person.name = request.POST.get('name')
+            person.age = request.POST.get('age')
+            person.save()
+            return HttpResponseRedirect('/')
+        else:
+            return render(request, "firstapp/edit.html", {'person': person, 'form': userform})
+    except Person.DoesNotExist:
+        return HttpResponseNotFound("<h2>Клиент не найден</h2>")
+    
+# удаление данных из БД
+def delete(request, id):
+    try:
+        person = Person.objects.get(id=id)
+        person.delete()
+        return HttpResponseRedirect('/')
+    except Person.DoesNotExist:
+        return HttpResponseNotFound("<h2>Клиент не найден</h2>")
 
 def about(request):
     return HttpResponse("About")
